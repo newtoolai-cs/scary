@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE WATCHER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #000;
+    --deep: #050508;
+    --fog: rgba(180,190,210,0.06);
+    --glow-r: #b00000;
+    --glow-w: rgba(255,255,255,0.85);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--black);
+    overflow: hidden;
+    font-family: 'Special Elite', serif;
+  }
+
+  /* === GRAIN OVERLAY === */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 100;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+    background-size: 150px 150px;
+    pointer-events: none;
+    opacity: 0.45;
+  }
+
+  /* === SCENE === */
+  .scene {
+    width: 100vw; height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: radial-gradient(ellipse 60% 50% at 50% 55%, #0a0a14 0%, #000 80%);
+  }
+
+  /* === FLOOR === */
+  .floor {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 38%;
+    background: linear-gradient(to top, #060608 0%, transparent 100%);
+  }
+  .floor::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(80,80,100,0.3), transparent);
+  }
+
+  /* === AMBIENT FOG LAYERS === */
+  .fog {
+    position: absolute;
+    bottom: 28%;
+    left: -20%; right: -20%;
+    height: 120px;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .fog-1 {
+    background: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(140,150,180,0.07) 0%, transparent 70%);
+    animation: fogDrift 18s ease-in-out infinite;
+  }
+  .fog-2 {
+    bottom: 25%;
+    background: radial-gradient(ellipse 70% 100% at 40% 100%, rgba(100,110,140,0.05) 0%, transparent 65%);
+    animation: fogDrift 24s ease-in-out infinite reverse;
+  }
+  @keyframes fogDrift {
+    0%,100% { transform: translateX(0) scaleX(1); opacity:1; }
+    50%      { transform: translateX(3%) scaleX(1.04); opacity:0.7; }
+  }
+
+  /* === RED EYE GLOW ON GROUND === */
+  .ground-glow {
+    position: absolute;
+    bottom: 28%;
+    left: 50%; transform: translateX(-50%);
+    width: 180px; height: 40px;
+    background: radial-gradient(ellipse, rgba(180,0,0,0.18) 0%, transparent 70%);
+    filter: blur(8px);
+    animation: eyeGlowPulse 3s ease-in-out infinite;
+  }
+  @keyframes eyeGlowPulse {
+    0%,100% { opacity:0.6; transform: translateX(-50%) scaleX(1); }
+    50%      { opacity:1;   transform: translateX(-50%) scaleX(1.15); }
+  }
+
+  /* === CREATURE CONTAINER === */
+  .creature-wrap {
+    position: absolute;
+    bottom: 28%;
+    left: 50%; transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: creatureFloat 6s ease-in-out infinite, creatureAppear 2.5s ease-out forwards;
+    opacity: 0;
+  }
+  @keyframes creatureFloat {
+    0%,100% { transform: translateX(-50%) translateY(0px); }
+    50%      { transform: translateX(-50%) translateY(-18px); }
+  }
+  @keyframes creatureAppear {
+    0%   { opacity:0; filter: blur(12px); }
+    40%  { opacity:0.3; }
+    100% { opacity:1; filter: blur(0px); }
+  }
+
+  /* shadow under creature */
+  .shadow {
+    width: 100px; height: 18px;
+    background: radial-gradient(ellipse, rgba(0,0,0,0.9) 0%, transparent 70%);
+    margin-top: -6px;
+    animation: shadowPulse 6s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes shadowPulse {
+    0%,100% { transform: scaleX(1); opacity:0.8; }
+    50%      { transform: scaleX(0.7); opacity:0.4; }
+  }
+
+  /* === THE SVG CREATURE === */
+  .creature-svg {
+    width: clamp(180px, 28vw, 360px);
+    filter: drop-shadow(0 0 30px rgba(180,0,0,0.4)) drop-shadow(0 0 80px rgba(180,0,0,0.15));
+  }
+
+  /* tentacles */
+  .tentacle {
+    animation: tentacleWave 4s ease-in-out infinite;
+    transform-origin: top center;
+  }
+  .tentacle-2 { animation-delay: -0.6s; }
+  .tentacle-3 { animation-delay: -1.2s; }
+  .tentacle-4 { animation-delay: -1.8s; }
+  .tentacle-5 { animation-delay: -2.4s; }
+  .tentacle-6 { animation-delay: -3s; }
+  @keyframes tentacleWave {
+    0%,100% { transform: rotate(0deg) scaleY(1); }
+    25%      { transform: rotate(4deg) scaleY(1.03); }
+    75%      { transform: rotate(-4deg) scaleY(0.97); }
+  }
+
+  /* eye glow */
+  .eye-l, .eye-r {
+    animation: eyePulse 3s ease-in-out infinite;
+  }
+  .eye-r { animation-delay: -0.15s; }
+  @keyframes eyePulse {
+    0%,100% { opacity:1; }
+    45%      { opacity:0.2; }
+    55%      { opacity:0.2; }
+  }
+
+  /* mouth crack */
+  .mouth {
+    animation: mouthBreath 6s ease-in-out infinite;
+    transform-origin: center;
+  }
+  @keyframes mouthBreath {
+    0%,100% { transform: scaleY(1); }
+    50%      { transform: scaleY(1.35); }
+  }
+
+  /* cracks on body */
+  .crack {
+    animation: crackFlicker 5s ease-in-out infinite;
+  }
+  .crack-2 { animation-delay: -2s; }
+  @keyframes crackFlicker {
+    0%,100%,48%,52% { opacity:1; }
+    50% { opacity:0.3; }
+  }
+
+  /* === TITLE TEXT === */
+  .title-wrap {
+    position: absolute;
+    top: 8%;
+    left: 50%; transform: translateX(-50%);
+    text-align: center;
+    animation: titleAppear 3.5s ease-out forwards;
+    opacity: 0;
+  }
+  @keyframes titleAppear {
+    0%   { opacity:0; letter-spacing: 0.5em; }
+    100% { opacity:1; letter-spacing: 0.15em; }
+  }
+
+  .title-main {
+    font-family: 'Creepster', cursive;
+    font-size: clamp(2.4rem, 7vw, 5.5rem);
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    line-height: 1;
+    text-shadow:
+      0 0 10px rgba(200,0,0,0.9),
+      0 0 30px rgba(200,0,0,0.5),
+      0 0 60px rgba(200,0,0,0.2);
+    animation: titleFlicker 8s linear infinite;
+  }
+  @keyframes titleFlicker {
+    0%,100% { text-shadow: 0 0 10px rgba(200,0,0,0.9), 0 0 30px rgba(200,0,0,0.5); }
+    92%      { text-shadow: 0 0 10px rgba(200,0,0,0.9), 0 0 30px rgba(200,0,0,0.5); }
+    93%      { text-shadow: none; }
+    94%      { text-shadow: 0 0 10px rgba(200,0,0,0.9), 0 0 30px rgba(200,0,0,0.5); }
+    96%      { text-shadow: none; }
+    97%      { text-shadow: 0 0 10px rgba(200,0,0,0.9), 0 0 30px rgba(200,0,0,0.5); }
+  }
+
+  .title-sub {
+    font-family: 'Special Elite', serif;
+    font-size: clamp(0.7rem, 1.8vw, 1rem);
+    color: rgba(180,180,200,0.55);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-top: 10px;
+  }
+
+  /* === BOTTOM TEXT === */
+  .bottom-text {
+    position: absolute;
+    bottom: 6%;
+    left: 50%; transform: translateX(-50%);
+    font-family: 'Special Elite', serif;
+    font-size: clamp(0.55rem, 1.5vw, 0.8rem);
+    color: rgba(160,160,180,0.35);
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    animation: fadeIn 5s 3s forwards;
+    opacity: 0;
+  }
+  @keyframes fadeIn { to { opacity:1; } }
+
+  /* === SCAN LINE === */
+  .scanline {
+    position: fixed; inset: 0; z-index: 90;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      rgba(0,0,0,0.06) 3px,
+      rgba(0,0,0,0.06) 4px
+    );
+    pointer-events: none;
+  }
+
+  /* === VIGNETTE === */
+  .vignette {
+    position: fixed; inset: 0; z-index: 85;
+    background: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 40%, rgba(0,0,0,0.85) 100%);
+    pointer-events: none;
+  }
+
+  /* === CORNER SCRATCHES === */
+  .scratch {
+    position: fixed;
+    width: 140px; height: 140px;
+    z-index: 91;
+    pointer-events: none;
+    opacity: 0.15;
+  }
+  .scratch svg line { stroke: rgba(255,255,255,0.6); stroke-width: 0.5; }
+  .scratch-tl { top:0; left:0; }
+  .scratch-br { bottom:0; right:0; transform: rotate(180deg); }
+
+  /* === RANDOM FLICKER OVERLAY === */
+  .flicker {
+    position: fixed; inset: 0; z-index: 95;
+    background: rgba(255,255,255,0);
+    pointer-events: none;
+    animation: screenFlicker 12s linear infinite;
+  }
+  @keyframes screenFlicker {
+    0%,100%,30%,32%,78%,80% { background: rgba(255,255,255,0); }
+    31%   { background: rgba(255,255,255,0.025); }
+    79%   { background: rgba(255,255,255,0.015); }
+  }
+
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+<div class="vignette"></div>
+<div class="flicker"></div>
+
+<!-- Corner scratches -->
+<div class="scratch scratch-tl">
+  <svg width="140" height="140" viewBox="0 0 140 140">
+    <line x1="10" y1="0" x2="0" y2="10"/>
+    <line x1="35" y1="0" x2="0" y2="35"/>
+    <line x1="60" y1="0" x2="0" y2="60"/>
+    <line x1="20" y1="5" x2="5" y2="20"/>
+    <line x1="50" y1="10" x2="10" y2="50"/>
+  </svg>
+</div>
+<div class="scratch scratch-br">
+  <svg width="140" height="140" viewBox="0 0 140 140">
+    <line x1="10" y1="0" x2="0" y2="10"/>
+    <line x1="35" y1="0" x2="0" y2="35"/>
+    <line x1="60" y1="0" x2="0" y2="60"/>
+    <line x1="20" y1="5" x2="5" y2="20"/>
+    <line x1="50" y1="10" x2="10" y2="50"/>
+  </svg>
+</div>
+
+<div class="scene">
+
+  <!-- Title -->
+  <div class="title-wrap">
+    <div class="title-main">THE WATCHER</div>
+    <div class="title-sub">It has been watching you all along</div>
+  </div>
+
+  <!-- Fog -->
+  <div class="fog fog-1"></div>
+  <div class="fog fog-2"></div>
+
+  <!-- Ground glow -->
+  <div class="ground-glow"></div>
+
+  <!-- THE CREATURE -->
+  <div class="creature-wrap">
+
+    <svg class="creature-svg" viewBox="0 0 260 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Body gradient: dark grey with subtle void black core -->
+        <radialGradient id="bodyGrad" cx="50%" cy="40%" r="55%">
+          <stop offset="0%" stop-color="#1a1a22"/>
+          <stop offset="60%" stop-color="#0d0d12"/>
+          <stop offset="100%" stop-color="#050508"/>
+        </radialGradient>
+
+        <!-- Eye glow -->
+        <radialGradient id="eyeGradL" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff2200" stop-opacity="1"/>
+          <stop offset="40%" stop-color="#cc1100" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#440000" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="eyeGradR" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff2200" stop-opacity="1"/>
+          <stop offset="40%" stop-color="#cc1100" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#440000" stop-opacity="0"/>
+        </radialGradient>
+
+        <!-- Mouth inner glow -->
+        <radialGradient id="mouthGrad" cx="50%" cy="0%" r="80%">
+          <stop offset="0%" stop-color="#cc1100" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#000" stop-opacity="1"/>
+        </radialGradient>
+
+        <!-- Filter: distort body edges -->
+        <filter id="edgeBlur" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="turbulence" baseFrequency="0.025 0.04" numOctaves="3" seed="7" result="turb">
+            <animate attributeName="seed" values="7;12;3;7" dur="8s" repeatCount="indefinite"/>
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="turb" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+
+        <!-- Eye outer glow filter -->
+        <filter id="eyeGlow">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+        </filter>
+
+        <!-- Crack filter: sharp -->
+        <filter id="crackSharp">
+          <feColorMatrix type="saturate" values="0"/>
+        </filter>
+
+        <clipPath id="bodyClip">
+          <path d="M130 12 C95 12 52 40 42 88 C30 145 35 200 42 240 C50 285 48 310 30 340 L230 340 C212 310 210 285 218 240 C225 200 230 145 218 88 C208 40 165 12 130 12 Z"/>
+        </clipPath>
+      </defs>
+
+      <!-- ─── TENTACLES / ROOTS (bottom) ─── -->
+      <!-- Left outer -->
+      <path class="tentacle tentacle-1" d="M68 335 Q55 360 35 375 Q20 385 8 382" stroke="#111118" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <!-- Left inner -->
+      <path class="tentacle tentacle-2" d="M88 337 Q82 362 72 378 Q62 390 50 392" stroke="#0e0e15" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <!-- Center left -->
+      <path class="tentacle tentacle-3" d="M108 340 Q105 368 100 385 Q96 395 93 400" stroke="#111118" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <!-- Center right -->
+      <path class="tentacle tentacle-4" d="M152 340 Q155 368 160 385 Q164 395 167 400" stroke="#111118" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <!-- Right inner -->
+      <path class="tentacle tentacle-5" d="M172 337 Q178 362 188 378 Q198 390 210 392" stroke="#0e0e15" stroke-width="8" stroke-linecap="round" fill="none"/>
+      <!-- Right outer -->
+      <path class="tentacle tentacle-6" d="M192 335 Q205 360 225 375 Q240 385 252 382" stroke="#111118" stroke-width="10" stroke-linecap="round" fill="none"/>
+
+      <!-- ─── MAIN BODY ─── -->
+      <g filter="url(#edgeBlur)">
+        <path d="M130 12 C95 12 52 40 42 88 C30 145 35 200 42 240 C50 285 48 310 30 340 L230 340 C212 310 210 285 218 240 C225 200 230 145 218 88 C208 40 165 12 130 12 Z"
+              fill="url(#bodyGrad)"/>
+      </g>
+
+      <!-- Body outline — ragged -->
+      <path d="M130 12 C95 12 52 40 42 88 C30 145 35 200 42 240 C50 285 48 310 30 340 L230 340 C212 310 210 285 218 240 C225 200 230 145 218 88 C208 40 165 12 130 12 Z"
+            fill="none" stroke="#1e1e2a" stroke-width="1.5" opacity="0.6"/>
+
+      <!-- ─── BODY CRACKS / SEAMS ─── -->
+      <g class="crack">
+        <path d="M115 100 L110 125 L118 148 L113 175" stroke="#2a0000" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+        <path d="M115 125 L105 132" stroke="#2a0000" stroke-width="0.8" opacity="0.5"/>
+      </g>
+      <g class="crack crack-2">
+        <path d="M145 130 L150 158 L143 182 L148 210" stroke="#2a0000" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+        <path d="M150 158 L160 165" stroke="#2a0000" stroke-width="0.8" opacity="0.4"/>
+      </g>
+      <path d="M130 180 L124 205 L131 230" stroke="#1a0000" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>
+
+      <!-- ─── HEAD OUTLINE / SHOULDERS ─── -->
+      <!-- slightly lighter halo at top for 3d look -->
+      <ellipse cx="130" cy="80" rx="62" ry="72" fill="none" stroke="#252530" stroke-width="1" opacity="0.4"/>
+
+      <!-- ─── ARMS — long, bony ─── -->
+      <!-- Left arm -->
+      <path d="M55 140 Q20 185 8 240 Q2 265 12 275" stroke="#111118" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <!-- Left arm highlight -->
+      <path d="M55 140 Q20 185 8 240 Q2 265 12 275" stroke="#1e1e28" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.5"/>
+      <!-- Left clawed fingers -->
+      <path d="M12 275 Q5 285 2 298" stroke="#0c0c12" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M12 275 Q10 288 14 302" stroke="#0c0c12" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M12 275 Q18 284 22 297" stroke="#0c0c12" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M12 275 Q20 278 28 285" stroke="#0c0c12" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <!-- claw tips -->
+      <path d="M2 298 L-1 308" stroke="#200000" stroke-width="1.5"/>
+      <path d="M14 302 L14 313" stroke="#200000" stroke-width="1.5"/>
+      <path d="M22 297 L26 307" stroke="#200000" stroke-width="1.5"/>
+
+      <!-- Right arm -->
+      <path d="M205 140 Q240 185 252 240 Q258 265 248 275" stroke="#111118" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <path d="M205 140 Q240 185 252 240 Q258 265 248 275" stroke="#1e1e28" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.5"/>
+      <!-- Right clawed fingers -->
+      <path d="M248 275 Q255 285 258 298" stroke="#0c0c12" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M248 275 Q250 288 246 302" stroke="#0c0c12" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M248 275 Q242 284 238 297" stroke="#0c0c12" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M248 275 Q240 278 232 285" stroke="#0c0c12" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <!-- claw tips -->
+      <path d="M258 298 L261 308" stroke="#200000" stroke-width="1.5"/>
+      <path d="M246 302 L246 313" stroke="#200000" stroke-width="1.5"/>
+      <path d="M238 297 L234 307" stroke="#200000" stroke-width="1.5"/>
+
+      <!-- ─── FACE AREA / VOID ─── -->
+      <!-- Dark face hollow -->
+      <ellipse cx="130" cy="82" rx="48" ry="52" fill="#030305" opacity="0.7"/>
+
+      <!-- ─── EYES ─── -->
+      <!-- Left eye socket -->
+      <ellipse cx="108" cy="78" rx="18" ry="16" fill="#000" opacity="0.95"/>
+      <!-- Left eye glow -->
+      <ellipse class="eye-l" cx="108" cy="78" rx="14" ry="12" fill="url(#eyeGradL)" filter="url(#eyeGlow)"/>
+      <!-- Left pupil (vertical slit like a cat/demon) -->
+      <ellipse cx="108" cy="78" rx="3" ry="9" fill="#050000"/>
+      <!-- Left eye shine -->
+      <ellipse cx="104" cy="73" rx="2.5" ry="1.5" fill="rgba(255,100,60,0.3)"/>
+
+      <!-- Right eye socket -->
+      <ellipse cx="152" cy="78" rx="18" ry="16" fill="#000" opacity="0.95"/>
+      <!-- Right eye glow -->
+      <ellipse class="eye-r" cx="152" cy="78" rx="14" ry="12" fill="url(#eyeGradR)" filter="url(#eyeGlow)"/>
+      <!-- Right pupil -->
+      <ellipse cx="152" cy="78" rx="3" ry="9" fill="#050000"/>
+      <!-- Right eye shine -->
+      <ellipse cx="148" cy="73" rx="2.5" ry="1.5" fill="rgba(255,100,60,0.3)"/>
+
+      <!-- ─── NOSE — just two dark nostrils ─── -->
+      <ellipse cx="124" cy="108" rx="4.5" ry="5.5" fill="#000"/>
+      <ellipse cx="136" cy="108" rx="4.5" ry="5.5" fill="#000"/>
+      <!-- bridge of nose suggestion -->
+      <path d="M124 96 C126 102 134 102 136 96" stroke="#1a1a22" stroke-width="1.5" fill="none"/>
+
+      <!-- ─── MOUTH / MAW ─── -->
+      <g class="mouth">
+        <!-- outer lips — ragged grin -->
+        <path d="M96 128 C104 138 118 145 130 146 C142 145 156 138 164 128" fill="#000" stroke="#1a0000" stroke-width="1"/>
+        <!-- inner darkness -->
+        <path d="M98 130 C106 142 119 149 130 150 C141 149 154 142 162 130 L155 128 C148 138 140 143 130 144 C120 143 112 138 105 128 Z" fill="url(#mouthGrad)"/>
+        <!-- Teeth — sharp, uneven -->
+        <path d="M105 131 L107 143 L110 131" fill="#c8c8d0" stroke="none"/>
+        <path d="M113 133 L115 147 L118 133" fill="#b8b8c0" stroke="none"/>
+        <path d="M121 135 L122 149 L126 135" fill="#d0d0d8" stroke="none"/>
+        <path d="M134 135 L135 149 L139 135" fill="#c8c8d0" stroke="none"/>
+        <path d="M142 133 L145 147 L148 133" fill="#b0b0b8" stroke="none"/>
+        <path d="M152 131 L154 143 L157 131" fill="#c0c0c8" stroke="none"/>
+        <!-- tongue suggestion -->
+        <ellipse cx="130" cy="148" rx="8" ry="4" fill="#6b0000" opacity="0.6"/>
+      </g>
+
+      <!-- ─── FOREHEAD SYMBOL / MARK ─── -->
+      <!-- A subtle sigil burned into the forehead -->
+      <g opacity="0.25">
+        <path d="M122 50 L130 38 L138 50 L130 46 Z" stroke="#8b0000" stroke-width="1.2" fill="none"/>
+        <circle cx="130" cy="42" r="3" stroke="#8b0000" stroke-width="1" fill="none"/>
+        <line x1="123" y1="50" x2="137" y2="50" stroke="#8b0000" stroke-width="1"/>
+      </g>
+
+      <!-- ─── WISPS / SMOKE from top ─── -->
+      <path d="M110 15 C106 5 112 -5 108 -12" stroke="#1a1a28" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.4">
+        <animateTransform attributeName="transform" type="translate" values="0,0;-3,-8;2,-14;0,0" dur="5s" repeatCount="indefinite"/>
+      </path>
+      <path d="M130 10 C128 0 134 -8 130 -18" stroke="#1a1a28" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.3">
+        <animateTransform attributeName="transform" type="translate" values="0,0;2,-7;-2,-15;0,0" dur="6s" repeatCount="indefinite"/>
+      </path>
+      <path d="M150 15 C154 5 148 -5 152 -12" stroke="#1a1a28" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.4">
+        <animateTransform attributeName="transform" type="translate" values="0,0;3,-8;-2,-14;0,0" dur="4.5s" repeatCount="indefinite"/>
+      </path>
+
+    </svg>
+
+    <!-- Shadow on floor -->
+    <div class="shadow"></div>
+
+  </div><!-- /creature-wrap -->
+
+  <!-- Floor -->
+  <div class="floor"></div>
+
+  <!-- Bottom text -->
+  <div class="bottom-text">◆ &nbsp; it&nbsp; sees&nbsp; what&nbsp; you&nbsp; cannot &nbsp;◆</div>
+
+</div><!-- /scene -->
+
+<script>
+  // Random brief blackout
+  (function() {
+    const scene = document.querySelector('.scene');
+    function blackout() {
+      const delay = 8000 + Math.random() * 20000;
+      setTimeout(() => {
+        scene.style.opacity = '0';
+        setTimeout(() => {
+          scene.style.opacity = '1';
+          setTimeout(() => {
+            scene.style.opacity = '0';
+            setTimeout(() => {
+              scene.style.opacity = '1';
+              blackout();
+            }, 80 + Math.random()*120);
+          }, 60 + Math.random()*80);
+        }, 40 + Math.random()*60);
+      }, delay);
+    }
+    blackout();
+
+    // Mouse: eyes follow cursor subtly
+    document.addEventListener('mousemove', (e) => {
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      const dx = (e.clientX - cx) / cx;
+      const dy = (e.clientY - cy) / cy;
+      const pupils = document.querySelectorAll('.creature-svg ellipse[rx="3"]');
+      pupils.forEach(p => {
+        const baseX = parseFloat(p.getAttribute('cx'));
+        const baseY = parseFloat(p.getAttribute('cy'));
+        p.setAttribute('cx', baseX + dx * 2.5);
+        p.setAttribute('cy', baseY + dy * 2);
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
